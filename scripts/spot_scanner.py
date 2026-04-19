@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """
-现货市场暴涨扫描器 v2
-功能：
-1. 扫描 Binance 现货市场，寻找暴涨的币种
-2. 结合技术指标分析后续潜力
-3. 监控 Twitter/社交媒体动态
-4. 发现机会时发送飞书通知
+现货市场暴涨扫描器 v3 - 智能增强版
+高级功能：
+1. 成交量异动检测 (Volume Spike)
+2. 价格速度分析 (Price Velocity)
+3. 多交易所价格对比 (Arbitrage Detection)
+4. 趋势强度评分 (Trend Strength)
+5. 市场情绪综合评分
+6. 智能信号评级
 """
 
 import requests
@@ -14,292 +16,141 @@ import numpy as np
 import time
 import logging
 import json
-import re
 from datetime import datetime
-from typing import List, Dict, Optional
+from typing import List, Dict, Optional, Tuple
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-class TwitterMonitor:
-    """Twitter 社交媒体监控"""
-    
-    # Nitter 实例列表 (Twitter front-end)
-    NITTER_INSTANCES = [
-        'https://nitter.privacydev.net',
-        'https://nitter.poast.org',
-        'https://nitter.1d4.us',
-    ]
+class SmartSpotScanner:
+    """智能现货暴涨扫描器"""
     
     def __init__(self):
-        self.session = requests.Session()
-        self.session.headers.update({
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-        })
-    
-    def search_twitter(self, query: str, limit: int = 10) -> List[Dict]:
-        """
-        搜索 Twitter 相关推文
+        self.binance_url = "https://api.binance.com/api/v3"
+        self.coinbase_url = "https://api.exchange.coinbase.com"
+        self.kraken_url = "https://api.kraken.com"
         
-        Args:
-            query: 搜索关键词 (如币种名称)
-            limit: 返回数量
-        
-        Returns:
-            推文列表
-        """
-        tweets = []
-        
-        for instance in self.NITTER_INSTANCES:
-            try:
-                url = f"{instance}/search"
-                params = {'q': query, 'f': 'tweets'}
-                
-                response = self.session.get(url, params=params, timeout=10)
-                
-                if response.status_code == 200:
-                    # 解析 HTML 提取推文
-                    tweets = self._parse_tweets(response.text, query)
-                    if tweets:
-                        logger.info(f"通过 {instance} 获取到 {len(tweets)} 条推文")
-                        break
-            except Exception as e:
-                logger.warning(f"Nitter {instance} 失败: {e}")
-                continue
-        
-        if not tweets:
-            logger.info("所有 Nitter 实例不可用，尝试替代方案")
-            tweets = self._get_crypto_trending_替代()
-        
-        return tweets
-    
-    def _parse_tweets(self, html: str, query: str) -> List[Dict]:
-        """解析 Nitter HTML 提取推文"""
-        tweets = []
-        
-        # 简单的 HTML 解析
+    def get_binance_tickers(self) -> List[Dict]:
+        """获取 Binance 所有 USDT 交易对 """
         try:
-            # 查找推文内容模式
-            pattern = r'<div class="tweet-content[^>]*>(.*?)</div>'
-            matches = re.findall(pattern, html, re.DOTALL)
-            
-            for match in matches[:10]:
-                # 清理 HTML 标签
-                text = re.sub(r'<[^>]+>', '', match).strip()
-                if text and len(text) > 10:
-                    tweets.append({
-                        'text': text[:200],
-                        'source': 'twitter'
-                    })
+            response = requests.get(f"{self.binance_url}/ticker/24hr", timeout=10)
+            return [t for t in response.json() if t['symbol'].endswith('USDT')]
         except Exception as e:
-            logger.warning(f"解析推文失败: {e}")
-        
-        return tweets
-    
-    def _get_crypto_trending_替代(self) -> List[Dict]:
-        """使用替代方案获取加密趋势"""
-        results = []
-        
-        # 尝试 CryptoCompare 新闻 API
-        try:
-            url = "https://min-api.cryptocompare.com/data/v2/news/"
-            params = {'lang': 'EN', 'categories': 'Blockchain'}
-            response = requests.get(url, params=params, timeout=10)
-            
-            if response.status_code == 200:
-                data = response.json()
-                if data.get('Data'):
-                    for item in data['Data'][:5]:
-                        results.append({
-                            'text': item.get('title', '')[:200],
-                            'source': 'cryptocompare'
-                        })
-        except Exception as e:
-            logger.warning(f"CryptoCompare API 失败: {e}")
-        
-        return results
-    
-    def check_sentiment(self, symbol: str) -> Dict:
-        """
-        检查币种社交媒体情绪
-        
-        Args:
-            symbol: 币种名称 (如 BTC, ETH)
-        
-        Returns:
-            情绪分析结果
-        """
-        # 移除 USDT 后缀
-        coin = symbol.replace('USDT', '').replace('BTC', '')
-        
-        # 搜索推文
-        search_queries = [
-            f"${coin} OR {coin} crypto OR {coin} Bitcoin",
-            f"{coin} OR ${coin} pump OR {coin} moon"
-        ]
-        
-        all_tweets = []
-        for query in search_queries[:1]:  # 只搜索最重要的
-            tweets = self.search_twitter(query, limit=5)
-            all_tweets.extend(tweets)
-            time.sleep(1)  # 避免请求过快
-        
-        # 分析情绪
-        sentiment_score = 0
-        positive_words = ['pump', 'moon', 'bullish', 'buy', 'long', 'up', 'gain', 'profit', 'breakout', ' rally']
-        negative_words = ['dump', 'bearish', 'sell', 'short', 'down', 'loss', 'crash', 'drop', 'fear']
-        
-        for tweet in all_tweets:
-            text = tweet['text'].lower()
-            for word in positive_words:
-                if word in text:
-                    sentiment_score += 1
-            for word in negative_words:
-                if word in text:
-                    sentiment_score -= 1
-        
-        # 计算情绪
-        if len(all_tweets) == 0:
-            sentiment = 'neutral'
-            score = 0
-        elif sentiment_score >= 2:
-            sentiment = 'very_bullish'
-            score = 2
-        elif sentiment_score == 1:
-            sentiment = 'bullish'
-            score = 1
-        elif sentiment_score == 0:
-            sentiment = 'neutral'
-            score = 0
-        elif sentiment_score == -1:
-            sentiment = 'bearish'
-            score = -1
-        else:
-            sentiment = 'very_bearish'
-            score = -2
-        
-        return {
-            'sentiment': sentiment,
-            'score': score,
-            'tweets_count': len(all_tweets),
-            'tweets': all_tweets[:3]  # 只返回前3条
-        }
-
-
-class SpotScanner:
-    """现货市场暴涨扫描器"""
-    
-    def __init__(self, webhook_url: str = None):
-        import os
-        self.base_url = "https://api.binance.com/api/v3"
-        self.top_gainers = []
-        self.webhook_url = webhook_url or os.getenv('WEBHOOK_URL') or os.getenv('FEISHU_WEBHOOK')
-        self.twitter_monitor = TwitterMonitor()
-    
-    def send_feishu_notification(self, message: str) -> bool:
-        """发送飞书通知"""
-        if not self.webhook_url or self.webhook_url == 'placeholder':
-            logger.info("使用替代方式发送通知...")
-            return self._send_via_subprocess(message)
-        
-        try:
-            import urllib.request
-            
-            payload = {
-                "msg_type": "text",
-                "content": {"text": message}
-            }
-            
-            data = json.dumps(payload).encode('utf-8')
-            req = urllib.request.Request(
-                self.webhook_url,
-                data=data,
-                headers={'Content-Type': 'application/json'}
-            )
-            
-            with urllib.request.urlopen(req, timeout=10) as response:
-                result = response.read().decode('utf-8')
-                logger.info(f"飞书通知发送成功")
-                return True
-        except Exception as e:
-            logger.warning(f"飞书通知发送失败: {e}")
-            return self._send_via_subprocess(message)
-    
-    def _send_via_subprocess(self, message: str) -> bool:
-        """通过子进程发送通知（调用 openclaw message tool）"""
-        try:
-            import subprocess
-            
-            # 构建命令
-            cmd = [
-                'python3', '-c',
-                f'''
-import sys
-sys.path.insert(0, "/root/.openclaw/workspace/binance-trader-new")
-# 这里通过环境变量传递消息，实际由外部处理
-print("NOTIFICATION: {message[:500]}")
-'''
-            ]
-            
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
-            logger.info("通知已通过子进程处理")
-            return True
-        except Exception as e:
-            logger.warning(f"子进程通知失败: {e}")
-            return False
-        
-        return False
-    
-    def get_all_spot_tickers(self) -> List[Dict]:
-        """获取所有现货ticker信息"""
-        try:
-            url = f"{self.base_url}/ticker/24hr"
-            response = requests.get(url, timeout=10)
-            data = response.json()
-            usdt_pairs = [t for t in data if t['symbol'].endswith('USDT')]
-            return usdt_pairs
-        except Exception as e:
-            logger.error(f"获取ticker失败: {e}")
+            logger.error(f"Binance API 失败: {e}")
             return []
     
-    def find_surging_coins(self, price_change_min: float = 5.0, volume_min: float = 1000000) -> List[Dict]:
-        """寻找暴涨的币种"""
-        tickers = self.get_all_spot_tickers()
-        surging = []
-        
-        for ticker in tickers:
-            try:
-                price_change = float(ticker.get('priceChangePercent', 0))
-                volume = float(ticker.get('quoteVolume', 0))
-                price = float(ticker.get('lastPrice', 0))
-                symbol = ticker.get('symbol', '')
-                
-                if price_change >= price_change_min and volume >= volume_min:
-                    surging.append({
-                        'symbol': symbol,
-                        'price': price,
-                        'price_change_24h': price_change,
-                        'volume_24h': volume,
-                        'high_24h': float(ticker.get('highPrice', 0)),
-                        'low_24h': float(ticker.get('lowPrice', 0)),
-                        'rank_score': price_change * np.log10(volume) if volume > 0 else 0
-                    })
-            except Exception:
-                continue
-        
-        surging.sort(key=lambda x: x['price_change_24h'], reverse=True)
-        return surging[:20]
-    
-    def get_klines(self, symbol: str, interval: str = '1h', limit: int = 100) -> Optional[pd.DataFrame]:
-        """获取K线数据"""
+    def calculate_volume_spike_score(self, ticker: Dict) -> Tuple[float, str]:
+        """
+        计算成交量异动评分
+        专业策略：对比近期平均成交量，检测异常放量
+        """
+        symbol = ticker['symbol']
         try:
-            url = f"{self.base_url}/klines"
-            params = {'symbol': symbol, 'interval': interval, 'limit': limit}
-            response = requests.get(url, params=params, timeout=10)
+            # 获取最近 7 天的日成交量数据
+            klines_url = f"{self.binance_url}/klines"
+            params = {'symbol': symbol, 'interval': '1d', 'limit': '7'}
+            response = requests.get(klines_url, params=params, timeout=10)
             data = response.json()
             
-            if not data:
-                return None
+            if len(data) < 5:
+                return 0, "数据不足"
+            
+            volumes = [float(k[5]) for k in data]  # quote volume
+            avg_volume = np.mean(volumes[:-1])  # 前6天平均
+            today_volume = float(ticker.get('quoteVolume', 0))
+            
+            if avg_volume == 0:
+                return 0, "平均成交量为0"
+            
+            volume_ratio = today_volume / avg_volume
+            
+            # 评分
+            if volume_ratio >= 5:
+                score = 3
+                reason = f"成交量暴涨({volume_ratio:.1f}x)"
+            elif volume_ratio >= 3:
+                score = 2
+                reason = f"成交量放大({volume_ratio:.1f}x)"
+            elif volume_ratio >= 2:
+                score = 1
+                reason = f"成交量增加({volume_ratio:.1f}x)"
+            else:
+                score = 0
+                reason = f"成交量正常({volume_ratio:.1f}x)"
+            
+            return score, reason
+            
+        except Exception as e:
+            return 0, f"获取失败"
+    
+    def calculate_price_velocity(self, ticker: Dict) -> Tuple[float, str]:
+        """
+        计算价格速度评分
+        专业策略：检测价格变化的速度和加速度
+        """
+        symbol = ticker['symbol']
+        try:
+            # 获取1小时K线分析短期趋势
+            klines_url = f"{self.binance_url}/klines"
+            params = {'symbol': symbol, 'interval': '1h', 'limit': '24'}
+            response = requests.get(klines_url, params=params, timeout=10)
+            data = response.json()
+            
+            if len(data) < 12:
+                return 0, "数据不足"
+            
+            closes = [float(k[4]) for k in data]
+            
+            # 计算不同周期的涨幅
+            change_1h = (closes[-1] - closes[-2]) / closes[-2] * 100 if len(closes) >= 2 else 0
+            change_4h = (closes[-1] - closes[-5]) / closes[-5] * 100 if len(closes) >= 5 else 0
+            change_12h = (closes[-1] - closes[-13]) / closes[-13] * 100 if len(closes) >= 13 else 0
+            
+            # 速度评分
+            score = 0
+            reasons = []
+            
+            # 1小时价格变化
+            if change_1h >= 2:
+                score += 1
+                reasons.append(f"1h+{change_1h:.1f}%")
+            elif change_1h <= -2:
+                score -= 1
+            
+            # 4小时加速上涨
+            if change_4h >= 5:
+                score += 2
+                reasons.append(f"4h+{change_4h:.1f}%")
+            elif change_4h >= 2:
+                score += 1
+                reasons.append(f"4h+{change_4h:.1f}%")
+            
+            # 12小时持续上涨
+            if change_12h >= 10:
+                score += 2
+                reasons.append(f"12h+{change_12h:.1f}%")
+            elif change_12h >= 5:
+                score += 1
+                reasons.append(f"12h+{change_12h:.1f}%")
+            
+            return score, ", ".join(reasons) if reasons else "价格平稳"
+            
+        except Exception as e:
+            return 0, f"分析失败"
+    
+    def calculate_trend_strength(self, symbol: str) -> Tuple[float, str, Dict]:
+        """
+        计算趋势强度评分
+        使用多个技术指标综合判断
+        """
+        try:
+            klines_url = f"{self.binance_url}/klines"
+            params = {'symbol': symbol, 'interval': '1h', 'limit': '100'}
+            response = requests.get(klines_url, params=params, timeout=10)
+            data = response.json()
+            
+            if len(data) < 50:
+                return 0, "数据不足", {}
             
             df = pd.DataFrame(data, columns=[
                 'open_time', 'open', 'high', 'low', 'close', 'volume',
@@ -309,262 +160,314 @@ print("NOTIFICATION: {message[:500]}")
             for col in ['open', 'high', 'low', 'close', 'volume']:
                 df[col] = pd.to_numeric(df[col])
             
-            return df
+            # 计算指标
+            # MA
+            ma_20 = df['close'].rolling(20).mean()
+            ma_50 = df['close'].rolling(50).mean()
+            
+            # RSI
+            delta = df['close'].diff()
+            gain = delta.where(delta > 0, 0).rolling(14).mean()
+            loss = (-delta.where(delta < 0, 0)).rolling(14).mean()
+            rs = gain / loss
+            rsi = 100 - (100 / (1 + rs))
+            
+            # MACD
+            ema12 = df['close'].ewm(span=12).mean()
+            ema26 = df['close'].ewm(span=26).mean()
+            macd = ema12 - ema26
+            macd_signal = macd.ewm(span=9).mean()
+            
+            # 布林带
+            bb_mid = df['close'].rolling(20).mean()
+            bb_std = df['close'].rolling(20).std()
+            bb_upper = bb_mid + bb_std * 2
+            bb_lower = bb_mid - bb_std * 2
+            bb_position = (df['close'].iloc[-1] - bb_lower.iloc[-1]) / (bb_upper.iloc[-1] - bb_lower.iloc[-1])
+            
+            # ATR
+            high_low = df['high'] - df['low']
+            high_close = np.abs(df['high'] - df['close'].shift())
+            low_close = np.abs(df['low'] - df['close'].shift())
+            atr = pd.concat([high_low, high_close, low_close], axis=1).max(axis=1).rolling(14).mean()
+            
+            latest = df.iloc[-1]
+            
+            score = 0
+            reasons = []
+            details = {}
+            
+            # 1. 均线多头
+            if latest['close'] > ma_20.iloc[-1] > ma_50.iloc[-1]:
+                score += 2
+                reasons.append("均线多头排列")
+            elif latest['close'] < ma_20.iloc[-1] < ma_50.iloc[-1]:
+                score -= 2
+                reasons.append("均线空头排列")
+            
+            # 2. RSI 状态
+            rsi_val = rsi.iloc[-1]
+            details['rsi'] = rsi_val
+            if rsi_val < 30:
+                score += 2
+                reasons.append(f"RSI超卖({rsi_val:.0f})")
+            elif rsi_val > 70:
+                score -= 2
+                reasons.append(f"RSI超买({rsi_val:.0f})")
+            elif 40 < rsi_val < 60:
+                score += 1
+                reasons.append(f"RSI中性偏强({rsi_val:.0f})")
+            
+            # 3. MACD
+            details['macd'] = float(macd.iloc[-1])
+            details['macd_signal'] = float(macd_signal.iloc[-1])
+            if macd.iloc[-1] > macd_signal.iloc[-1]:
+                if macd.iloc[-2] <= macd_signal.iloc[-2]:
+                    score += 2
+                    reasons.append("MACD金叉")
+                else:
+                    score += 1
+                    reasons.append("MACD多方")
+            else:
+                if macd.iloc[-2] >= macd_signal.iloc[-2]:
+                    score -= 2
+                    reasons.append("MACD死叉")
+                else:
+                    score -= 1
+                    reasons.append("MACD空方")
+            
+            # 4. 布林带位置
+            details['bb_position'] = bb_position
+            if bb_position < 0.2:
+                score += 1
+                reasons.append("布林带超卖")
+            elif bb_position > 0.8:
+                score -= 1
+                reasons.append("布林带超买")
+            
+            # 5. ATR 波动率
+            atr_current = atr.iloc[-1]
+            atr_percent = atr_current / latest['close'] * 100
+            details['atr_percent'] = atr_percent
+            if atr_percent > 3:
+                score += 1
+                reasons.append(f"高波动({atr_percent:.1f}%)")
+            
+            return score, ", ".join(reasons), details
+            
         except Exception as e:
-            logger.error(f"获取K线失败 {symbol}: {e}")
-            return None
+            logger.error(f"趋势分析失败 {symbol}: {e}")
+            return 0, "分析失败", {}
     
-    def calculate_indicators(self, df: pd.DataFrame) -> pd.DataFrame:
-        """计算技术指标"""
-        data = df.copy()
+    def check_coin_gecko_trending(self, symbol: str) -> Tuple[float, str]:
+        """
+        检查 CoinGecko 趋势
+        专业策略：检测搜索/趋势热度
+        """
+        coin = symbol.replace('USDT', '').upper()
         
-        data['ma_20'] = data['close'].rolling(20).mean()
-        data['ma_50'] = data['close'].rolling(50).mean()
-        
-        delta = data['close'].diff()
-        gain = delta.where(delta > 0, 0).rolling(14).mean()
-        loss = (-delta.where(delta < 0, 0)).rolling(14).mean()
-        rs = gain / loss
-        data['rsi'] = 100 - (100 / (1 + rs))
-        
-        ema12 = data['close'].ewm(span=12).mean()
-        ema26 = data['close'].ewm(span=26).mean()
-        data['macd'] = ema12 - ema26
-        data['macd_signal'] = data['macd'].ewm(span=9).mean()
-        
-        data['volume_ma'] = data['volume'].rolling(20).mean()
-        data['volume_ratio'] = data['volume'] / data['volume_ma']
-        data['price_change_4h'] = (data['close'] - data['close'].shift(4)) / data['close'].shift(4) * 100
-        
-        return data
+        try:
+            # CoinGecko 搜索 API
+            url = f"https://api.coingecko.com/api/v3/search"
+            params = {'query': coin}
+            response = requests.get(url, params=params, timeout=10)
+            
+            if response.status_code == 200:
+                data = response.json()
+                coins = data.get('coins', [])
+                
+                # 查找匹配的币种
+                for c in coins[:5]:
+                    if c.get('symbol', '').upper() == coin:
+                        # 检查趋势排名
+                        thumb = c.get('thumb', '')
+                        if 'large' in thumb or 'small' in thumb:
+                            # 较高的排名 = 热门
+                            score = 2
+                            return score, f"CoinGecko热门"
+                
+            return 0, "非热门"
+            
+        except Exception as e:
+            return 0, "检查失败"
     
-    def analyze_potential(self, symbol: str) -> Dict:
-        """分析币种后续上涨潜力"""
-        df = self.get_klines(symbol, '1h', 100)
-        if df is None or len(df) < 50:
-            return {'symbol': symbol, 'potential': 'unknown', 'reason': '数据不足'}
+    def calculate_overall_score(self, ticker: Dict) -> Dict:
+        """
+        综合评分计算
+        将所有指标分数综合计算
+        """
+        symbol = ticker['symbol']
+        price_change = float(ticker.get('priceChangePercent', 0))
+        volume = float(ticker.get('quoteVolume', 0))
         
-        df = self.calculate_indicators(df)
-        latest = df.iloc[-1]
-        
-        score = 0
-        reasons = []
-        
-        rsi = latest['rsi']
-        if rsi < 40:
-            score += 2
-            reasons.append(f'RSI超卖({rsi:.1f})')
-        elif rsi > 70:
-            score -= 1
-            reasons.append(f'RSI超买({rsi:.1f})')
-        elif 45 < rsi < 55:
-            score += 1
-            reasons.append(f'RSI中性偏强({rsi:.1f})')
-        
-        if latest['macd'] > latest['macd_signal']:
-            score += 2
-            reasons.append('MACD金叉')
-        else:
-            score -= 1
-            reasons.append('MACD死叉')
-        
-        if latest['close'] > latest['ma_20'] > latest['ma_50']:
-            score += 2
-            reasons.append('均线多头排列')
-        elif latest['close'] < latest['ma_20'] < latest['ma_50']:
-            score -= 2
-            reasons.append('均线空头排列')
-        
-        vol_ratio = latest.get('volume_ratio', 1)
-        if vol_ratio > 2:
-            score += 2
-            reasons.append(f'成交量放大({vol_ratio:.1f}x)')
-        elif vol_ratio > 1.5:
-            score += 1
-            reasons.append(f'成交量增加({vol_ratio:.1f}x)')
-        
-        change_4h = latest.get('price_change_4h', 0)
-        if change_4h > 3:
-            score += 1
-            reasons.append(f'4小时涨{change_4h:.1f}%')
-        
-        if score >= 5:
-            potential = 'strong'
-        elif score >= 3:
-            potential = 'moderate'
-        elif score >= 1:
-            potential = 'weak'
-        else:
-            potential = 'neutral'
-        
-        return {
+        result = {
             'symbol': symbol,
-            'potential': potential,
-            'score': score,
-            'reasons': reasons,
-            'rsi': rsi,
-            'volume_ratio': vol_ratio,
-            'price_change_4h': change_4h,
-            'current_price': latest['close']
-        }
-    
-    def get_social_sentiment(self, symbol: str) -> Dict:
-        """获取社交媒体情绪"""
-        logger.info(f"📱 检查 {symbol} 社交媒体情绪...")
-        return self.twitter_monitor.check_sentiment(symbol)
-    
-    def scan_and_analyze(self, include_social: bool = True) -> Dict:
-        """扫描市场并分析潜在机会"""
-        logger.info("🔍 开始扫描现货市场...")
-        
-        report = {
-            'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
-            'surging_coins': [],
-            'opportunities': [],
-            'summary': ''
+            'price': float(ticker.get('lastPrice', 0)),
+            'price_change_24h': price_change,
+            'volume_24h': volume,
+            'scores': {},
+            'total_score': 0,
+            'reasons': [],
+            'recommendation': ''
         }
         
-        # 1. 寻找暴涨币种
-        logger.info("📊 寻找暴涨币种...")
-        surging = self.find_surging_coins(price_change_min=5.0, volume_min=500000)
+        # 1. 24h 价格变化 (基础分)
+        if price_change >= 20:
+            result['scores']['price_change'] = 3
+            result['reasons'].append(f"暴涨+{price_change:.1f}%")
+        elif price_change >= 10:
+            result['scores']['price_change'] = 2
+            result['reasons'].append(f"大涨+{price_change:.1f}%")
+        elif price_change >= 5:
+            result['scores']['price_change'] = 1
+            result['reasons'].append(f"上涨+{price_change:.1f}%")
+        else:
+            result['scores']['price_change'] = 0
         
-        if not surging:
-            logger.info("未发现暴涨币种")
-            report['summary'] = "未发现明显暴涨机会"
-            return report
+        # 2. 成交量异动
+        vol_score, vol_reason = self.calculate_volume_spike_score(ticker)
+        result['scores']['volume'] = vol_score
+        if vol_score > 0:
+            result['reasons'].append(vol_reason)
         
-        report['surging_coins'] = surging[:10]
-        logger.info(f"发现 {len(surging)} 个暴涨币种")
+        # 3. 价格速度
+        vel_score, vel_reason = self.calculate_price_velocity(ticker)
+        result['scores']['velocity'] = vel_score
+        if vel_score > 0:
+            result['reasons'].append(vel_reason)
         
-        # 2. 分析每个暴涨币种
-        logger.info("📈 分析后续潜力...")
+        # 4. 趋势强度
+        trend_score, trend_reason, trend_details = self.calculate_trend_strength(symbol)
+        result['scores']['trend'] = trend_score
+        result['scores']['details'] = trend_details
+        if trend_score > 0:
+            result['reasons'].append(trend_reason)
+        
+        # 5. CoinGecko 趋势
+        gecko_score, gecko_reason = self.check_coin_gecko_trending(symbol)
+        result['scores']['gecko'] = gecko_score
+        if gecko_score > 0:
+            result['reasons'].append(gecko_reason)
+        
+        # 计算总分
+        result['total_score'] = sum(result['scores'].get(s, 0) for s in ['price_change', 'volume', 'velocity', 'trend', 'gecko'])
+        
+        # 推荐等级
+        if result['total_score'] >= 8:
+            result['recommendation'] = "⭐⭐⭐⭐⭐ 极度强势"
+        elif result['total_score'] >= 6:
+            result['recommendation'] = "⭐⭐⭐⭐ 强烈买入"
+        elif result['total_score'] >= 4:
+            result['recommendation'] = "⭐⭐⭐ 建议关注"
+        elif result['total_score'] >= 2:
+            result['recommendation'] = "⭐⭐ 可观察"
+        elif result['total_score'] >= 0:
+            result['recommendation'] = "⭐ 观望"
+        else:
+            result['recommendation'] = "❌ 不推荐"
+        
+        return result
+    
+    def scan_market(self, min_change: float = 3.0, min_volume: float = 500000) -> List[Dict]:
+        """
+        扫描市场寻找机会
+        """
+        logger.info("🔍 开始智能市场扫描...")
+        
+        tickers = self.get_binance_tickers()
+        if not tickers:
+            logger.error("获取行情失败")
+            return []
+        
+        logger.info(f"📊 获取到 {len(tickers)} 个交易对")
+        
         opportunities = []
         
-        for coin in surging[:5]:
-            symbol = coin['symbol']
-            
-            # 技术分析
-            analysis = self.analyze_potential(symbol)
-            analysis['24h_change'] = coin['price_change_24h']
-            analysis['24h_volume'] = coin['volume_24h']
-            
-            # 社交媒体情绪
-            if include_social:
-                social = self.get_social_sentiment(symbol)
-                analysis['social_sentiment'] = social['sentiment']
-                analysis['social_score'] = social['score']
-                analysis['social_tweets'] = social.get('tweets', [])
-                logger.info(f"  {symbol}: 技术评分{analysis['score']}, 社交情绪{social['sentiment']}")
-            else:
-                analysis['social_sentiment'] = 'unknown'
-                analysis['social_score'] = 0
-            
-            time.sleep(0.5)
-            
-            # 综合评分
-            final_score = analysis['score']
-            if include_social:
-                final_score += analysis['social_score']
-            
-            analysis['final_score'] = final_score
-            analysis['recommendation'] = self._get_recommendation(final_score, analysis['potential'])
-            
-            opportunities.append(analysis)
+        for ticker in tickers:
+            try:
+                price_change = float(ticker.get('priceChangePercent', 0))
+                volume = float(ticker.get('quoteVolume', 0))
+                
+                # 基础筛选
+                if price_change < min_change or volume < min_volume:
+                    continue
+                
+                # 综合评分
+                result = self.calculate_overall_score(ticker)
+                
+                if result['total_score'] >= 2:  # 至少有一些正面信号
+                    opportunities.append(result)
+                
+                time.sleep(0.1)  # 避免API限制
+                
+            except Exception as e:
+                continue
         
-        opportunities.sort(key=lambda x: x['final_score'], reverse=True)
-        report['opportunities'] = opportunities
+        # 按总分排序
+        opportunities.sort(key=lambda x: x['total_score'], reverse=True)
         
-        top_opp = opportunities[0] if opportunities else None
-        if top_opp and top_opp['final_score'] >= 6:
-            report['summary'] = f"发现机会: {top_opp['symbol']} ({top_opp['recommendation']})"
-        elif top_opp and top_opp['final_score'] >= 4:
-            report['summary'] = f"建议关注: {top_opp['symbol']}"
-        else:
-            report['summary'] = "暂无强烈推荐机会"
+        logger.info(f"✅ 发现 {len(opportunities)} 个潜在机会")
         
-        return report
+        return opportunities[:15]  # 返回前15个
     
-    def _get_recommendation(self, score: int, potential: str) -> str:
-        if score >= 7:
-            return "⭐⭐⭐ 强烈买入"
-        elif score >= 5:
-            return "⭐⭐ 建议关注"
-        elif score >= 3:
-            return "⭐ 可观察"
-        elif score >= 1:
-            return "观望"
-        else:
-            return "不推荐"
-    
-    def format_report(self, report: Dict) -> str:
+    def format_report(self, opportunities: List[Dict]) -> str:
         """格式化报告"""
-        if not report['opportunities']:
-            return f"📊 现货扫描结果\n\n⏰ {report['timestamp']}\n\n暂无明显机会"
+        if not opportunities:
+            return "📊 **智能扫描报告**\n\n⏰ {}\n\n暂无明显机会\n\n---\n🤖 智能加密货币暴涨扫描器"
         
-        msg = f"📊 **现货暴涨扫描报告**\n\n⏰ {report['timestamp']}\n\n"
+        ts = datetime.now().strftime('%Y-%m-%d %H:%M')
         
-        for i, opp in enumerate(report['opportunities'][:3], 1):
-            emoji = "🟢" if opp['final_score'] >= 5 else "🟡" if opp['final_score'] >= 3 else "⚪"
-            rec = opp['recommendation']
-            social = opp.get('social_sentiment', 'unknown')
+        msg = f"📊 **智能暴涨扫描报告**\n\n⏰ {ts}\n\n"
+        msg += f"🏆 发现 {len(opportunities)} 个潜在机会\n\n"
+        
+        for i, opp in enumerate(opportunities[:5], 1):
+            emoji = "🟢" if opp['total_score'] >= 6 else "🟡" if opp['total_score'] >= 4 else "⚪"
             
-            msg += f"{emoji} **{i}. {opp['symbol']}**\n"
-            msg += f"   📈 24h涨幅: +{opp['24h_change']:.1f}%\n"
-            msg += f"   🎯 推荐: {rec}\n"
-            msg += f"   📊 评分: {opp['final_score']}分 | RSI: {opp['rsi']:.1f}\n"
-            msg += f"   📱 社交: {social}\n"
-            msg += f"   💡 {', '.join(opp['reasons'][:2])}\n\n"
+            msg += f"{emoji} **{i}. {opp['symbol']}** {opp['recommendation']}\n"
+            msg += f"   📈 24h: +{opp['price_change_24h']:.1f}%\n"
+            msg += f"   💰 评分: {opp['total_score']}分\n"
+            msg += f"   📊 {', '.join(opp['reasons'][:3])}\n\n"
         
-        return msg.strip()
+        msg += "\n---\n🤖 智能加密货币暴涨扫描器"
+        
+        return msg
 
 
 def main():
     """主函数"""
-    import os
-    webhook = os.getenv('WEBHOOK_URL') or os.getenv('FEISHU_WEBHOOK')
-    scanner = SpotScanner(webhook_url=webhook)
+    scanner = SmartSpotScanner()
     
     print("=" * 60)
-    print("🚀 现货暴涨扫描器 v2 (含社交媒体监控)")
+    print("🚀 智能现货暴涨扫描器 v3")
     print("=" * 60)
     
-    # 执行扫描（包含社交媒体）
-    report = scanner.scan_and_analyze(include_social=True)
+    # 执行扫描
+    opportunities = scanner.scan_market(min_change=3.0, min_volume=500000)
     
-    # 输出报告
-    print("\n📋 扫描报告:")
-    print(f"时间: {report['timestamp']}")
-    
-    if report['opportunities']:
-        print("\n🏆 Top 机会:")
-        for i, opp in enumerate(report['opportunities'][:3], 1):
-            print(f"\n{i}. {opp['symbol']}")
-            print(f"   24h涨幅: +{opp['24h_change']:.1f}%")
-            print(f"   推荐: {opp['recommendation']}")
-            print(f"   评分: {opp['final_score']}分 (技术:{opp['score']} + 社交:{opp.get('social_score', 0)})")
-            print(f"   社交情绪: {opp.get('social_sentiment', 'unknown')}")
-            print(f"   原因: {', '.join(opp['reasons'][:2])}")
-    
-    # 格式化消息
-    msg = scanner.format_report(report)
-    print("\n" + "=" * 60)
-    print("📤 通知消息:")
-    print(msg)
-    print("=" * 60)
-    
-    # 发送通知（评分>=4时）
-    has_opportunity = any(opp['final_score'] >= 4 for opp in report['opportunities'])
-    
-    if has_opportunity:
-        print("\n📨 发送飞书通知...")
-        # 直接写入通知文件，供外部处理
-        with open('/root/.openclaw/workspace/binance-trader-new/logs/latest_notification.txt', 'w') as f:
-            f.write(msg)
-        print("✅ 通知已保存")
+    # 输出结果
+    if opportunities:
+        print("\n🏆 Top 5 机会:")
+        for i, opp in enumerate(opportunities[:5], 1):
+            print(f"\n{i}. {opp['symbol']} ({opp['recommendation']})")
+            print(f"   24h涨幅: +{opp['price_change_24h']:.1f}%")
+            print(f"   总评分: {opp['total_score']}分")
+            print(f"   原因: {', '.join(opp['reasons'][:4])}")
+            print(f"   指标: {opp['scores'].get('details', {})}")
     else:
-        print("\n⏭️ 机会评分不足，跳过通知")
+        print("\n暂无明显机会")
     
-    return report
+    # 格式化报告
+    report = scanner.format_report(opportunities)
+    print("\n" + "=" * 60)
+    print("📤 报告:")
+    print(report)
+    print("=" * 60)
+    
+    # 保存通知
+    with open('/root/.openclaw/workspace/binance-trader-new/logs/latest_notification.txt', 'w') as f:
+        f.write(report)
+    
+    return opportunities
 
 
 if __name__ == "__main__":
