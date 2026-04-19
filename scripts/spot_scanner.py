@@ -18,11 +18,15 @@ import numpy as np
 import time
 import logging
 import json
+import os
 from datetime import datetime
 from typing import List, Dict, Optional, Tuple
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+# Tavily API 配置
+TAVILY_API_KEY = os.getenv('TAVILY_API_KEY', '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')
 
 class ProSpotScanner:
     """专业级现货暴涨扫描器"""
@@ -319,33 +323,61 @@ class ProSpotScanner:
     
     def analyze_social_momentum(self, symbol: str) -> Tuple[float, str]:
         """
-        社交媒体热度趋势
+        社交媒体热度趋势 - 使用 Tavily AI 搜索
         检测是否在社交平台被热议
         """
         coin = symbol.replace('USDT', '').upper()
         
         try:
-            # 搜索 API
+            from tavily import TavilyClient
+            tavily = TavilyClient(api_key=TAVILY_API_KEY)
+            
+            # 使用 Tavily 搜索相关社交讨论
+            queries = [
+                f"{coin} crypto trending Twitter Reddit",
+                f"{coin} coin pump whale activity"
+            ]
+            
+            total_relevance = 0
+            for q in queries:
+                try:
+                    result = tavily.search(q, max_results=3)
+                    for item in result.get('results', []):
+                        title = item.get('title', '').lower()
+                        snippet = item.get('content', '').lower()
+                        if coin.lower() in title or coin.lower() in snippet:
+                            total_relevance += 1
+                except:
+                    continue
+            
+            if total_relevance >= 4:
+                return 3, f"Tavily热点({total_relevance}条)"
+            elif total_relevance >= 2:
+                return 2, f"社交热议({total_relevance}条)"
+            elif total_relevance >= 1:
+                return 1, f"提及增加({total_relevance}条)"
+            else:
+                return 0, "热度一般"
+                
+        except Exception as e:
+            logger.warning(f"Tavily 失败: {e}, 使用降级方案")
+            return self._analyze_social_fallback(symbol)
+    
+    def _analyze_social_fallback(self, symbol: str) -> Tuple[float, str]:
+        """CoinGecko 降级方案"""
+        coin = symbol.replace('USDT', '').upper()
+        try:
             url = "https://api.coingecko.com/api/v3/search"
             params = {'query': coin}
             resp = self.session.get(url, params=params, timeout=10)
-            
             if resp.status_code == 200:
                 data = resp.json()
                 coins = data.get('coins', [])
-                
                 for c in coins[:3]:
                     if c.get('symbol', '').upper() == coin:
-                        # 检测是否在热门位置
-                        score_change = c.get('score_change', '')
-                        
-                        if 'rising' in str(score_change).lower():
-                            return 2, f"社交热度上升"
-                        elif 'trending' in str(score_change).lower():
-                            return 1, f"社交热门"
-                
-            return 0, "社交热度一般"
-        except Exception as e:
+                        return 1, f"CoinGecko收录"
+            return 0, "热度一般"
+        except:
             return 0, "社交数据获取失败"
     
     def calculate_risk_reward(self, ticker: Dict, analysis: Dict) -> Tuple[float, str]:
