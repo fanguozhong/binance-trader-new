@@ -1,0 +1,74 @@
+# Binance Testnet Configuration for V6 Strategy
+
+# API Configuration
+testnet:
+  api_key: "YOUR_TESTNET_API_KEY"
+  api_secret: "YOUR_TESTNET_SECRET"
+  base_url: "https://testnet.binance.vintage"
+  
+# Trading Configuration
+trading:
+  symbol: "DOGEUSDT"
+  interval: "1h"
+  
+  # Position sizing (% of balance per trade)
+  position_size_pct: 0.15  # 15% per trade
+  
+  # Maximum positions
+  max_positions: 1
+  
+# V6 Strategy Parameters
+strategy:
+  type: "trend_following"
+  version: "6.0"
+  
+  # EMA Crossover
+  ema_fast: 12
+  ema_slow: 26
+  
+  # ADX Filter
+  adx_threshold: 25
+  
+  # Trend Filter
+  use_ema200: true
+  
+  # Stop Loss / Take Profit
+  stop_loss_atr_multiplier: 2.0
+  take_profit_atr_multiplier: null  # Use death cross for exit
+  
+# Risk Management
+risk:
+  # Maximum loss per trade (% of balance)
+  max_loss_per_trade: 0.02  # 2%
+  
+  # Maximum daily loss (% of balance)
+  max_daily_loss: 0.05  # 5%
+  
+  # Maximum drawdown before stopping
+  max_drawdown: 0.15  # 15%
+  
+  # Maximum holding period (hours)
+  max_holding_period: 168  # 7 days
+  
+# Logging & Monitoring
+logging:
+  level: "INFO"
+  file: "logs/testnet_v6.log"
+  
+  # Trade notifications
+  notify_trades: true
+  
+  # Daily report
+  daily_report: true
+  
+# Backtest Reference
+backtest_reference:
+  period: "2025-03-15 to 2026-03-15 (1 year)"
+  monthly_return: "6.36%"
+  win_rate: "31.0%"
+  total_trades: 29
+  max_drawdown: "10.92%"
+  
+  # Long-term realistic expectation
+  long_term_monthly: "1.15-1.91%"
+  long_term_period: "2-3 years"

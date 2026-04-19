@@ -1,0 +1,58 @@
+2026-03-13 01:54:02,770 - __main__ - INFO - 🚀 启动 Binance Trader 系统
+2026-03-13 01:54:02,770 - __main__ - INFO - 加载配置: 交易对=BTCUSDT, 杠杆=5, 测试模式=True
+2026-03-13 01:54:02,770 - __main__ - INFO - ✅ 模块初始化完成
+2026-03-13 01:54:02,770 - __main__ - INFO - 🔄 开始新交易循环
+2026-03-13 01:54:02,770 - __main__ - INFO - 📊 获取市场数据...
+2026-03-13 01:54:03,076 - __main__ - INFO - 💭 获取情绪分析数据...
+2026-03-13 01:54:03,077 - snscrape.modules.twitter - INFO - Retrieving scroll page None
+2026-03-13 01:54:03,077 - snscrape.modules.twitter - INFO - Retrieving guest token
+2026-03-13 01:54:03,078 - snscrape.base - INFO - Retrieving https://twitter.com/search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click
+2026-03-13 01:54:03,084 - snscrape.base - INFO - Error retrieving https://twitter.com/search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click: SSLError(MaxRetryError("HTTPSConnectionPool(host='twitter.com', port=443): Max retries exceeded with url: /search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1016)')))")), retrying
+2026-03-13 01:54:03,084 - snscrape.base - INFO - Waiting 1 seconds
+2026-03-13 01:54:04,085 - snscrape.base - INFO - Retrieving https://twitter.com/search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click
+2026-03-13 01:54:04,091 - snscrape.base - INFO - Error retrieving https://twitter.com/search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click: SSLError(MaxRetryError("HTTPSConnectionPool(host='twitter.com', port=443): Max retries exceeded with url: /search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1016)')))")), retrying
+2026-03-13 01:54:04,091 - snscrape.base - INFO - Waiting 2 seconds
+2026-03-13 01:54:06,091 - snscrape.base - INFO - Retrieving https://twitter.com/search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click
+2026-03-13 01:54:06,098 - snscrape.base - INFO - Error retrieving https://twitter.com/search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click: SSLError(MaxRetryError("HTTPSConnectionPool(host='twitter.com', port=443): Max retries exceeded with url: /search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1016)')))")), retrying
+2026-03-13 01:54:06,098 - snscrape.base - INFO - Waiting 4 seconds
+2026-03-13 01:54:10,099 - snscrape.base - INFO - Retrieving https://twitter.com/search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click
+2026-03-13 01:54:10,105 - snscrape.base - ERROR - Error retrieving https://twitter.com/search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click: SSLError(MaxRetryError("HTTPSConnectionPool(host='twitter.com', port=443): Max retries exceeded with url: /search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1016)')))"))
+2026-03-13 01:54:10,105 - snscrape.base - CRITICAL - 4 requests to https://twitter.com/search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click failed, giving up.
+2026-03-13 01:54:10,105 - snscrape.base - CRITICAL - Errors: SSLError(MaxRetryError("HTTPSConnectionPool(host='twitter.com', port=443): Max retries exceeded with url: /search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1016)')))")), SSLError(MaxRetryError("HTTPSConnectionPool(host='twitter.com', port=443): Max retries exceeded with url: /search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1016)')))")), SSLError(MaxRetryError("HTTPSConnectionPool(host='twitter.com', port=443): Max retries exceeded with url: /search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1016)')))")), SSLError(MaxRetryError("HTTPSConnectionPool(host='twitter.com', port=443): Max retries exceeded with url: /search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1016)')))"))
+2026-03-13 01:54:10,105 - src.data.market_data - ERROR - 爬取推文失败: 4 requests to https://twitter.com/search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click failed, giving up.
+2026-03-13 01:54:10,105 - __main__ - INFO - 🎯 生成交易信号...
+2026-03-13 01:54:10,107 - __main__ - INFO - 信号: buy, 置信度: 0.60
+2026-03-13 01:54:10,107 - __main__ - INFO - 🛡️ 风险管理检查...
+2026-03-13 01:54:10,107 - __main__ - INFO - 📈 执行 buy 交易
+2026-03-13 01:54:10,107 - src.risk.risk_manager - INFO - 计算仓位: 基于风险 0.0166, 最终 0.0043
+2026-03-13 01:54:10,107 - src.risk.risk_manager - ERROR - 计算仓位失败: name 'final' is not defined
+2026-03-13 01:54:10,107 - __main__ - WARNING - 计算仓位为0，不执行交易
+2026-03-13 01:54:10,107 - __main__ - INFO - 💤 等待下一次循环...
+2026-03-13 02:29:31,797 - __main__ - INFO - 🚀 启动 Binance Trader 系统
+2026-03-13 02:29:31,797 - __main__ - INFO - 加载配置: 交易对=BTCUSDT, 杠杆=5, 测试模式=True
+2026-03-13 02:29:31,798 - __main__ - INFO - ✅ 模块初始化完成
+2026-03-13 02:29:31,798 - __main__ - INFO - 🔄 开始新交易循环
+2026-03-13 02:29:31,798 - __main__ - INFO - 📊 获取市场数据...
+2026-03-13 02:29:32,078 - __main__ - INFO - 💭 获取情绪分析数据...
+2026-03-13 02:29:32,079 - snscrape.modules.twitter - INFO - Retrieving scroll page None
+2026-03-13 02:29:32,079 - snscrape.modules.twitter - INFO - Retrieving guest token
+2026-03-13 02:29:32,080 - snscrape.base - INFO - Retrieving https://twitter.com/search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click
+2026-03-13 02:29:32,088 - snscrape.base - INFO - Error retrieving https://twitter.com/search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click: SSLError(MaxRetryError("HTTPSConnectionPool(host='twitter.com', port=443): Max retries exceeded with url: /search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1016)')))")), retrying
+2026-03-13 02:29:32,089 - snscrape.base - INFO - Waiting 1 seconds
+2026-03-13 02:29:33,089 - snscrape.base - INFO - Retrieving https://twitter.com/search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click
+2026-03-13 02:29:33,098 - snscrape.base - INFO - Error retrieving https://twitter.com/search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click: SSLError(MaxRetryError("HTTPSConnectionPool(host='twitter.com', port=443): Max retries exceeded with url: /search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1016)')))")), retrying
+2026-03-13 02:29:33,098 - snscrape.base - INFO - Waiting 2 seconds
+2026-03-13 02:29:35,099 - snscrape.base - INFO - Retrieving https://twitter.com/search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click
+2026-03-13 02:29:35,105 - snscrape.base - INFO - Error retrieving https://twitter.com/search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click: SSLError(MaxRetryError("HTTPSConnectionPool(host='twitter.com', port=443): Max retries exceeded with url: /search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1016)')))")), retrying
+2026-03-13 02:29:35,105 - snscrape.base - INFO - Waiting 4 seconds
+2026-03-13 02:29:39,106 - snscrape.base - INFO - Retrieving https://twitter.com/search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click
+2026-03-13 02:29:39,115 - snscrape.base - ERROR - Error retrieving https://twitter.com/search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click: SSLError(MaxRetryError("HTTPSConnectionPool(host='twitter.com', port=443): Max retries exceeded with url: /search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1016)')))"))
+2026-03-13 02:29:39,115 - snscrape.base - CRITICAL - 4 requests to https://twitter.com/search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click failed, giving up.
+2026-03-13 02:29:39,115 - snscrape.base - CRITICAL - Errors: SSLError(MaxRetryError("HTTPSConnectionPool(host='twitter.com', port=443): Max retries exceeded with url: /search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1016)')))")), SSLError(MaxRetryError("HTTPSConnectionPool(host='twitter.com', port=443): Max retries exceeded with url: /search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1016)')))")), SSLError(MaxRetryError("HTTPSConnectionPool(host='twitter.com', port=443): Max retries exceeded with url: /search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1016)')))")), SSLError(MaxRetryError("HTTPSConnectionPool(host='twitter.com', port=443): Max retries exceeded with url: /search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1016)')))"))
+2026-03-13 02:29:39,115 - src.data.market_data - ERROR - 爬取推文失败: 4 requests to https://twitter.com/search?f=live&lang=en&q=bitcoin+lang%3Aen&src=spelling_expansion_revert_click failed, giving up.
+2026-03-13 02:29:39,116 - __main__ - INFO - 🎯 生成交易信号...
+2026-03-13 02:29:39,117 - __main__ - INFO - 信号: buy, 置信度: 0.60
+2026-03-13 02:29:39,117 - __main__ - INFO - 🛡️ 风险管理检查...
+2026-03-13 02:29:39,117 - __main__ - INFO - 📈 执行 buy 交易
+2026-03-13 02:29:39,117 - src.risk.risk_manager - INFO - 计算仓位: 基于风险 0.0163, 最终 0.0043
+2026-03-13 02:29:39,117 - __main__ - INFO - 💤 等待下一次循环...

@@ -1,0 +1,22 @@
+{
+  "lastCheck": {
+    "timestamp": "2026-03-22T05:14:00Z",
+    "status": "running",
+    "signal": "hold",
+    "confidence": 0.71
+  },
+  "progress": {
+    "重构完成": true,
+    "环境检查": "通过",
+    "测试网准备": "等待 API 配置",
+    "最新回测": "V2 优化版 +9.00% 收益 (71.43% 胜率)"
+  },
+  "nextActions": [
+    "测试网 API 切换配置",
+    "实盘前安全检查清单",
+    "小资金测试策略"
+  ],
+  "issues": [
+    "情感分析测试失败 - 联通云 API 认证配置缺失 (MODEL_KEY 未设置)"
+  ]
+}

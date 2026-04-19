@@ -1,0 +1,12 @@
+{"timestamp": "2026-03-08T17:56:28.123646", "signal": "hold", "price": 67672.5, "sentiment_score": 0.5, "indicators": {"rsi": 52.340892537747806, "macd": -235.43052480956248, "bb_position": "normal"}}
+{"timestamp": "2026-03-08T17:56:35.231029", "signal": "hold", "price": 1962.79, "sentiment_score": 0.5, "indicators": {"rsi": 47.5634148013356, "macd": -9.34428319698759, "bb_position": "normal"}}
+{"timestamp": "2026-03-08T17:56:42.339780", "signal": "hold", "price": 83.15, "sentiment_score": 0.5, "indicators": {"rsi": 47.081737953915905, "macd": -0.48320334201876847, "bb_position": "normal"}}
+{"timestamp": "2026-03-08T20:05:16.844262", "signal": "hold", "price": 67571.6, "sentiment_score": 0.5, "indicators": {"rsi": 49.896050046180335, "macd": -127.79766010065214, "bb_position": "normal"}}
+{"timestamp": "2026-03-08T20:05:23.955670", "signal": "hold", "price": 1952.76, "sentiment_score": 0.5, "indicators": {"rsi": 43.392749597461076, "macd": -7.439780202871589, "bb_position": "normal"}}
+{"timestamp": "2026-03-08T20:05:31.066399", "signal": "hold", "price": 82.82, "sentiment_score": 0.5, "indicators": {"rsi": 44.14842605474345, "macd": -0.35794013828369486, "bb_position": "normal"}}
+{"timestamp": "2026-03-08T20:13:02.153837", "signal": "hold", "price": 67319.1, "sentiment_score": 0.5, "indicators": {"rsi": 45.3358119503994, "macd": -147.94011024311476, "bb_position": "normal"}}
+{"timestamp": "2026-03-08T20:13:09.467313", "signal": "hold", "price": 1939.7, "sentiment_score": 0.5, "indicators": {"rsi": 38.19874197004767, "macd": -8.481603564694979, "bb_position": "normal"}}
+{"timestamp": "2026-03-08T20:13:16.577591", "signal": "hold", "price": 82.79, "sentiment_score": 0.5, "indicators": {"rsi": 43.76921797109109, "macd": -0.3603333006768423, "bb_position": "normal"}}
+{"timestamp": "2026-03-08T20:30:38.833824", "signal": "hold", "price": 67300.0, "sentiment_score": 0.7, "indicators": {"rsi": 45.02490243807913, "macd": -149.46375696675386, "bb_position": "normal"}}
+{"timestamp": "2026-03-08T20:31:12.721391", "signal": "hold", "price": 1946.07, "sentiment_score": 0.7, "indicators": {"rsi": 40.492179783349954, "macd": -7.97345541654704, "bb_position": "normal"}}
+{"timestamp": "2026-03-08T20:57:35.729933", "symbol": "BTCUSDT", "signal": "hold", "price": 67310.8, "sentiment_score": 0.7, "indicators": {"rsi": 45.200178719785086, "macd": -148.6022185052134, "bb_upper": 67870.09537897554, "bb_lower": 66710.18462102443, "bb_position": "normal"}, "reason": "情绪积极"}

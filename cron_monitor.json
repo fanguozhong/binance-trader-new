@@ -1,0 +1,13 @@
+{
+  "name": "binance-trader-monitor",
+  "schedule": {
+    "kind": "every",
+    "everyMs": 21600000
+  },
+  "payload": {
+    "kind": "systemEvent",
+    "text": "📊 Binance Trader 定时监控检查 - 请运行 ./scripts/monitor.sh 查看系统状态并汇报最新进展"
+  },
+  "sessionTarget": "main",
+  "enabled": true
+}

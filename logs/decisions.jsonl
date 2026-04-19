@@ -1,0 +1,1 @@
+{"timestamp": "2026-03-08T20:57:35.730368", "symbol": "BTCUSDT", "signal": "hold", "action": "hold", "quantity": 0, "price": 0, "technical_score": 0.5, "sentiment_score": 0.7, "risk_check": {"action": "can_open", "reason": "无持仓，可以开仓"}, "final_decision": "信号不够强烈或已达仓位限制"}
