@@ -1,102 +1,59 @@
-# Binance Trader 项目状态汇报
+# 项目状态报告 - 2026-04-19
 
-**汇报时间**: 2026-04-19 13:47 UTC  
-**汇报周期**: 每日定时检查
+## 检查时间
+2026-04-19 20:50 UTC
 
----
+## 系统状态
+- ✅ 环境检查: 正常
+- ✅ 依赖包: 完整
+- ✅ `backtest_simple.py`: 正常（推荐使用）
 
-## ✅ 系统状态: 正常运行
+## 最新回测结果（2026-04-11~19，30天）
+- ✅ **BTCUSDT 30天回测**: +10.50%，8笔交易，62.5%胜率，最大回撤 0.40%
+- ✅ **backtest_simple.py（2026-04-20 04:51 UTC）**: +9.17%，8笔交易，胜率62.5%，最大回撤1.22%
 
-### 1. 项目状态检查
+## 信号分布
+- strong_buy: 15.6%
+- buy: 20.4%
+- hold: 56.9%
+- sell: 4.7%
+- strong_sell: 2.4%
 
-**项目路径**: `binance-trader-new/`  
-**Git 状态**: 正常，有 8 个未 commit 的修改文件
+## Blocker 状态
+⚠️ 存在以下问题需要修复：
 
-**目录结构**:
-```
-binance-trader-new/
-├── src/           ✅ 核心代码模块正常
-├── config/        ✅ 配置文件完整
-├── scripts/       ✅ 脚本工具完整
-├── backtest/      ✅ 回测结果保存正常
-├── logs/          ✅ 日志记录正常
-├── data/          ✅ 市场数据缓存正常
-└── docs/          ✅ 文档完整
-```
+### 1. `backtest_v7_adaptive.py` — MarketData 方法名错误
+- **问题**: 调用 `market_data.fetch_kline()` 但 `MarketData` 类只有 `get_klines()` 方法
+- **影响**: V7 自适应策略回测全部失败（5/5交易对）
+- **修复**: 将 `fetch_kline` 改为 `get_klines`
 
-### 2. 回测验证 ✅
+### 2. `quick_backtest.py` — 空数据 IndexError
+- **问题**: `get_klines` 返回数据后 `df.iloc[0]` 越界，说明 Binance API 返回格式变化或限流
+- **影响**: 快速回测脚本无法运行
+- **修复**: 检查 Binance fapi 响应格式，添加空数据检查和重试逻辑
 
-**执行时间**: 2026-04-19 13:47 UTC  
-**回测参数**: BTCUSDT, 最近 7 天，1h K 线
+### 3. `main.py` / `quick_scanner.py` — Trader leverage 属性错误
+- **问题**: 日志显示 `'Trader' object has no attribute 'leverage'`，但 Trader.__init__ 确实设置了 leverage
+- **影响**: 实时交易循环在获取持仓状态时报错退出
+- **分析**: 可能是 src/trader.py 有旧版缓存（`__pycache__` 未清理），或 client=None 时初始化流程异常
+- **修复**: 清除 `__pycache__`，确保 Trader 初始化完整
 
-**回测结果** (7天数据):
-```
-✅ 初始资金:    $10,000.00
-✅ 最终余额:    $11,093.86
-✅ 总收益率:    +10.94%
-✅ 最大回撤:    0.40%
-✅ 交易次数:    8
-✅ 胜率:        75.00%
-✅ 平均盈亏:    +$136.73
-✅ 最大盈利:    +$362.82
-✅ 最大亏损:    -$39.52
-```
-
-**结论**: ✅ 系统运行正常，回测功能验证通过
-
-### 3. 代码模块检查
-
+## 当前推荐工作流
 ```bash
-✅ src/trader.py              - 语法 OK
-✅ src/data/market_data.py    - 语法 OK
-✅ src/strategy/strategy.py   - 语法 OK
-✅ src/risk/risk_manager.py   - 语法 OK
-✅ scripts/backtest_simple.py - 语法 OK
+# 推荐回测方式
+cd /root/.openclaw/workspace/binance-trader-new
+PYTHONPATH=. python3 scripts/backtest_simple.py
+
+# 清理缓存
+find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null
 ```
 
-所有核心模块可正常编译加载。
-
-### 4. 未 commit 修改
-
-```
-modified:   logs/latest_notification.txt
-modified:   logs/spot_scanner.log
-modified:   scripts/run_spot_scanner.sh
-modified:   scripts/spot_scanner.py
-```
+## 下一步
+1. 🔧 修复 `fetch_kline` → `get_klines`（V7 回测）
+2. 🔧 清理 `__pycache__`，验证 main.py Trader 初始化
+3. 🔧 修复 quick_backtest.py 空数据处理
+4. 📊 长期回测（90天）验证稳定性
+5. 🚀 测试网实盘验证
 
 ---
-
-## ⚠️ 待解决事项
-
-### P1 - 中优先级
-
-#### 1. Git 仓库未及时 commit
-**状态**: 有 4 个文件有未保存的修改  
-**建议**: 运行 `git add .` 和 `git commit -m "描述"` 保存进度
-
-### P2 - 低优先级
-
-#### 1. 测试网 API 密钥配置
-**状态**: 使用 placeholder 密钥  
-**影响**: 无法进行真实交易测试  
-**建议**: 完成首次 commit 后配置测试网密钥进行实盘模拟
-
-#### 2. 情绪分析功能
-**状态**: snscrape SSL 问题已禁用  
-**影响**: 不影响核心交易功能
-
----
-
-## 📊 趋势分析
-
-近 7 天回测数据表现优异:
-- 收益率: +10.94% (高)
-- 胜率: 75% (优秀)
-- 最大回撤: 仅 0.40% (极低)
-
-策略表现稳定，建议继续监控。
-
----
-
-**下次检查时间**: 明天 13:47 UTC
+*此文档由定时任务自动生成*

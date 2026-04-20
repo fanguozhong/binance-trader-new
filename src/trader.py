@@ -20,6 +20,7 @@ class Trader:
     def __init__(self, client, symbol='BTCUSDT', leverage=5, test_mode=True, webhook_url=None):
         self.client = client
         self.symbol = symbol
+        self.leverage = leverage  # 保存杠杆设置
         self.test_mode = test_mode
         self.webhook_url = webhook_url  # Webhook 通知地址
         
@@ -277,13 +278,16 @@ class Trader:
             dict: 持仓信息 {'symbol': str, 'side': str, 'amount': float, 'entry_price': float}
                   无持仓时返回 {'symbol': str, 'side': None, 'amount': 0, 'entry_price': 0}
         """
+        # 确保 leverage 属性存在
+        leverage = getattr(self, 'leverage', 5)
+        
         default_position = {
             'symbol': self.symbol,
             'side': None,
             'amount': 0,
             'entry_price': 0,
             'unrealized_pnl': 0,
-            'leverage': self.leverage
+            'leverage': leverage
         }
         
         if self.test_mode:
@@ -307,7 +311,7 @@ class Trader:
                         'amount': abs(amount),
                         'entry_price': entry_price,
                         'unrealized_pnl': unrealized_pnl,
-                        'leverage': int(pos.get('leverage', self.leverage))
+                        'leverage': int(pos.get('leverage', getattr(self, 'leverage', 5)))
                     }
                     logger.info(f"📊 当前持仓: {position_info['side']} {position_info['amount']} @ ${position_info['entry_price']:.4f}")
                     return position_info

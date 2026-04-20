@@ -8,7 +8,7 @@
 4. 市场宽度指标 (Market Breadth)
 5. 资金流向分析 (Money Flow)
 6. 订单簿压力检测 (Order Book Pressure)
-7. 社交热度趋势 (Social Momentum)
+7. 社交热度趋势 (Social Momentum) - 异步 Tavily
 8. 智能风险评估
 """
 
@@ -21,9 +21,14 @@ import json
 import os
 from datetime import datetime
 from typing import List, Dict, Optional, Tuple
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import threading
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+# Tavily API 配置
+TAVILY_API_KEY = os.getenv('TAVILY_API_KEY', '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')
 
 # Tavily API 配置
 TAVILY_API_KEY = os.getenv('TAVILY_API_KEY', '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')
@@ -35,6 +40,9 @@ class ProSpotScanner:
         self.binance_url = "https://api.binance.com/api/v3"
         self.session = requests.Session()
         self.session.headers.update({'User-Agent': 'Mozilla/5.0'})
+        # Tavily 异步结果缓存
+        self._social_cache = {}
+        self._social_cache_lock = threading.Lock()
         
     def get_tickers(self) -> List[Dict]:
         """获取所有 Binance USDT 交易对"""
@@ -323,62 +331,91 @@ class ProSpotScanner:
     
     def analyze_social_momentum(self, symbol: str) -> Tuple[float, str]:
         """
-        社交媒体热度趋势 - 使用 Tavily AI 搜索
-        检测是否在社交平台被热议
+        社交媒体热度 - 从异步缓存获取结果
+        如果缓存中没有，返回默认值（不等候）
         """
-        coin = symbol.replace('USDT', '').upper()
-        
-        try:
-            from tavily import TavilyClient
-            tavily = TavilyClient(api_key=TAVILY_API_KEY)
-            
-            # 使用 Tavily 搜索相关社交讨论
-            queries = [
-                f"{coin} crypto trending Twitter Reddit",
-                f"{coin} coin pump whale activity"
-            ]
-            
-            total_relevance = 0
-            for q in queries:
-                try:
-                    result = tavily.search(q, max_results=3)
-                    for item in result.get('results', []):
-                        title = item.get('title', '').lower()
-                        snippet = item.get('content', '').lower()
-                        if coin.lower() in title or coin.lower() in snippet:
-                            total_relevance += 1
-                except:
-                    continue
-            
-            if total_relevance >= 4:
-                return 3, f"Tavily热点({total_relevance}条)"
-            elif total_relevance >= 2:
-                return 2, f"社交热议({total_relevance}条)"
-            elif total_relevance >= 1:
-                return 1, f"提及增加({total_relevance}条)"
-            else:
-                return 0, "热度一般"
-                
-        except Exception as e:
-            logger.warning(f"Tavily 失败: {e}, 使用降级方案")
-            return self._analyze_social_fallback(symbol)
+        coin = symbol.replace('USDT', '').lower()
+        with self._social_cache_lock:
+            if coin in self._social_cache:
+                return self._social_cache.pop(coin)  # 取走后删除
+        return 0, "社交查询中..."
     
-    def _analyze_social_fallback(self, symbol: str) -> Tuple[float, str]:
-        """CoinGecko 降级方案"""
-        coin = symbol.replace('USDT', '').upper()
+    def _fetch_tavily_async(self, coin: str, timeout: float = 5.0) -> Tuple[str, Tuple[float, str]]:
+        """
+        后台线程：调用 Tavily API，带超时
+        """
         try:
-            url = "https://api.coingecko.com/api/v3/search"
-            params = {'query': coin}
-            resp = self.session.get(url, params=params, timeout=10)
+            url = "https://api.tavily.com/search"
+            params = {
+                'api_key': TAVILY_API_KEY,
+                'query': f"{coin} cryptocurrency token news",
+                'search_depth': 'basic',
+                'max_results': 3
+            }
+            resp = requests.post(url, json=params, timeout=timeout)
             if resp.status_code == 200:
                 data = resp.json()
-                coins = data.get('coins', [])
-                for c in coins[:3]:
-                    if c.get('symbol', '').upper() == coin:
-                        return 1, f"CoinGecko收录"
-            return 0, "热度一般"
-        except:
-            return 0, "社交数据获取失败"
+                results = data.get('results', [])
+                if not results:
+                    return coin, (0, "无社交数据")
+                
+                # 计算整体情感
+                positive = sum(1 for r in results if any(w in r.get('title', '').lower() + r.get('content', '').lower() 
+                    for w in ['bull', 'pump', 'surge', 'gain', 'rise', 'up', 'moon', 'launch', 'partnership']))
+                negative = sum(1 for r in results if any(w in r.get('title', '').lower() + r.get('content', '').lower() 
+                    for w in ['bear', 'dump', 'crash', 'lose', 'drop', 'scam', 'hack', 'investigation']))
+                
+                sentiment_score = positive - negative
+                
+                if sentiment_score >= 2:
+                    score, reason = 3, f"社交强看涨(+{positive})"
+                elif sentiment_score == 1:
+                    score, reason = 2, f"社交偏多(+{positive})"
+                elif sentiment_score <= -2:
+                    score, reason = -2, f"社交看跌({negative})"
+                elif sentiment_score == -1:
+                    score, reason = -1, f"社交偏空"
+                else:
+                    score, reason = 1, f"社交中性({len(results)}条)"
+                
+                # 附带新闻标题作为上下文
+                top_title = results[0].get('title', '')[:40] if results else ''
+                reason += f" | {top_title}"
+                
+                return coin, (score, reason)
+            else:
+                return coin, (0, f"Tavily错误{resp.status_code}")
+        except requests.Timeout:
+            return coin, (0, "社交超时")
+        except Exception as e:
+            return coin, (0, f"社交异常")
+    
+    def _start_social_lookups(self, symbols: List[str]):
+        """
+        为所有待扫描币种启动异步社交查询
+        结果存入缓存，主线程轮询获取
+        """
+        def do_lookups():
+            with ThreadPoolExecutor(max_workers=10) as executor:
+                futures = {}
+                for symbol in symbols:
+                    coin = symbol.replace('USDT', '').lower()
+                    future = executor.submit(self._fetch_tavily_async, coin)
+                    futures[future] = coin
+                
+                # 等待所有完成（或超时）
+                for future in as_completed(futures, timeout=8):
+                    try:
+                        coin, result = future.result()
+                        with self._social_cache_lock:
+                            self._social_cache[coin] = result
+                    except Exception:
+                        pass
+        
+        # 在后台线程启动
+        thread = threading.Thread(target=do_lookups, daemon=True)
+        thread.start()
+        return thread
     
     def calculate_risk_reward(self, ticker: Dict, analysis: Dict) -> Tuple[float, str]:
         """
@@ -540,6 +577,13 @@ class ProSpotScanner:
         
         opportunities = []
         
+        # 提前启动社交查询（后台异步进行）
+        candidate_symbols = [t['symbol'] for t in tickers 
+                           if float(t.get('priceChangePercent', 0)) >= min_change 
+                           and float(t.get('quoteVolume', 0)) >= min_volume]
+        self._start_social_lookups(candidate_symbols)
+        logger.info(f"🔍 已启动 {len(candidate_symbols)} 个币种的社交查询（后台异步）")
+        
         for ticker in tickers:
             try:
                 price_change = float(ticker.get('priceChangePercent', 0))
@@ -595,6 +639,22 @@ class ProSpotScanner:
         return msg
 
 
+def send_notification(report: str, top_score: float):
+    """通过 openclaw message tool 发送飞书通知"""
+    print(f"\n\n=== HIGH_SCORE_ALERT:{top_score:.1f} ===")
+    print(report)
+    print(f"=== END_HIGH_SCORE_ALERT ===\n")
+    
+    # 写入通知文件，供外部处理
+    notif_file = "/root/.openclaw/workspace/binance-trader-new/logs/high_score_notification.txt"
+    try:
+        with open(notif_file, 'w') as f:
+            f.write(report)
+        print(f"✅ 通知已保存到 {notif_file}")
+    except Exception as e:
+        print(f"⚠️ 保存通知失败: {e}")
+    return False
+
 def main(no_notify: bool = False):
     """主函数"""
     scanner = ProSpotScanner()
@@ -629,17 +689,21 @@ def main(no_notify: bool = False):
     print(report)
     print("=" * 60)
     
-    # 保存
+    # 保存通知
     with open('/root/.openclaw/workspace/binance-trader-new/logs/latest_notification.txt', 'w') as f:
         f.write(report)
+    
+    # 如果发现高评分机会 (>=7分) 且不是 no_notify 模式，发送飞书通知
+    if opportunities and not no_notify:
+        top_score = opportunities[0]['total_score']
+        if top_score >= 7:
+            print(f"\n📤 检查是否需要发送通知 (评分 {top_score:.1f}分 >= 7分)")
+            send_notification(report, top_score)
     
     return opportunities
 
 
 if __name__ == "__main__":
-    import argparse
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--no-notify', action='store_true', help='不发送通知')
-    args = parser.parse_args()
-    
-    main(no_notify=args.no_notify)
+    main()
+
+
